@@ -27,6 +27,7 @@ This is a modular NixOS flake configuration supporting WSL, VMs, and desktop hos
 
 - `mkWSLHost` - WSL instances (uses `commonWSL-configuration.nix` + NixOS-WSL module)
 - `mkVMHost` - QEMU/KVM VMs (uses `commonVM-configuration.nix`, includes QEMU agent, growpart, serial console options)
+- `mkServerHost` - Single-purpose server VMs on Proxmox (uses `commonServer-configuration.nix`: no home-manager or personal dev environment). Bootstrap with `nix build .#nixosConfigurations.<host>.config.system.build.images.qemu-efi`, then `nixos-rebuild --target-host`
 - `mkDesktopHost` - Physical machines (requires hardware-configuration.nix)
 - `mkHomeConfiguration` - Standalone home-manager configs
 
