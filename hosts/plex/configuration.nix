@@ -12,6 +12,10 @@ in
       "plexmediaserver"
     ];
 
+  users.users.deepak.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG0+y8k7BqbSP/SIUomYjlTrgSHO8oSnXkJIze9tAeQ1 nixosWSLEggYoke_to_plex"
+  ];
+
   services.plex = {
     enable = true;
     openFirewall = true;
