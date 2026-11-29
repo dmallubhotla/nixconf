@@ -12,6 +12,21 @@ in
       "plexmediaserver"
     ];
 
+  # Static, below the router's DHCP pool. Mirrors what DHCP handed out: Pi-hole first, router as fallback.
+  networking.useDHCP = false;
+  networking.interfaces.ens18.ipv4.addresses = [
+    {
+      address = "192.168.1.9";
+      prefixLength = 24;
+    }
+  ];
+  networking.defaultGateway = "192.168.1.1";
+  networking.nameservers = [
+    "192.168.1.13"
+    "192.168.1.1"
+  ];
+  networking.search = [ "home" ];
+
   users.users.deepak.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG0+y8k7BqbSP/SIUomYjlTrgSHO8oSnXkJIze9tAeQ1 nixosWSLEggYoke_to_plex"
   ];
