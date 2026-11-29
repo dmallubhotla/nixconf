@@ -35,6 +35,16 @@ in
     enable = true;
     openFirewall = true;
     accelerationDevices = [ "/dev/dri/renderD128" ];
+    # At least NAS1's version: its migrated database can't be opened by an older server. Drop once nixpkgs catches up.
+    package = pkgs.plex.override {
+      plexRaw = pkgs.plexRaw.overrideAttrs (_: rec {
+        version = "1.43.5.11079-b3b13e506";
+        src = pkgs.fetchurl {
+          url = "https://downloads.plex.tv/plex-media-server-new/${version}/debian/plexmediaserver_${version}_amd64.deb";
+          hash = "sha256-dOmnHJfgbW6SXMQ5gnkUH9g47p30RvkOdpYU+iyHogY=";
+        };
+      });
+    };
   };
   users.users.plex.extraGroups = [
     "render"
