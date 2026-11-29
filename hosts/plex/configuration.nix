@@ -41,10 +41,17 @@ in
     "video"
   ];
 
-  # Plex ships its own VA driver; these are for vainfo and intel_gpu_top checks on the host.
+  # GuC/HuC firmware: without it HuC is off and QuickSync loses low-power encode and bitrate control.
+  hardware.enableRedistributableFirmware = true;
+  boot.kernelParams = [ "i915.enable_guc=3" ];
+
+  # Plex ships its own VA driver; the media driver is for vainfo checks, the compute runtime is OpenCL for HDR tone mapping.
   hardware.graphics = {
     enable = true;
-    extraPackages = [ pkgs.intel-media-driver ];
+    extraPackages = [
+      pkgs.intel-media-driver
+      pkgs.intel-compute-runtime
+    ];
   };
   environment.systemPackages = [
     pkgs.libva-utils
