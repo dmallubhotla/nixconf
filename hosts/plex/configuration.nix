@@ -1,0 +1,46 @@
+# Plex Media Server VM on box01 (vmid 301), with the iGPU passed through for QuickSync.
+{ lib, pkgs, ... }:
+let
+  # Same path NAS1's Synology Plex sees, so migrated library definitions and the *arr "Map Paths" settings stay valid.
+  mediaPath = "/volume1/nigelrichardsmapped/deluge";
+in
+{
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    builtins.elem (lib.getName pkg) [
+      "plex"
+      "plexmediaserver"
+    ];
+
+  services.plex = {
+    enable = true;
+    openFirewall = true;
+    accelerationDevices = [ "/dev/dri/renderD128" ];
+  };
+  users.users.plex.extraGroups = [
+    "render"
+    "video"
+  ];
+
+  # Plex ships its own VA driver; these are for vainfo and intel_gpu_top checks on the host.
+  hardware.graphics = {
+    enable = true;
+    extraPackages = [ pkgs.intel-media-driver ];
+  };
+  environment.systemPackages = [
+    pkgs.libva-utils
+    pkgs.intel-gpu-tools
+  ];
+
+  fileSystems.${mediaPath} = {
+    device = "192.168.1.62:/volume2/deluge";
+    fsType = "nfs";
+    options = [
+      "nfsvers=4.1"
+      "ro"
+      "_netdev"
+    ];
+  };
+  # Never start against an empty mountpoint: a scan would mark the whole library missing.
+  systemd.services.plex.unitConfig.RequiresMountsFor = [ mediaPath ];
+}

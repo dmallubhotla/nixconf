@@ -54,6 +54,13 @@ in
     # };
   };
 
+  # Server VMs on Proxmox. Bootstrap image: nix build .#nixosConfigurations.<host>.config.system.build.images.qemu-efi
+  "plex" = lib.mkServerHost {
+    hostname = "plex";
+    stateVersion = "26.05";
+    extraModules = [ ./plex/configuration.nix ];
+  };
+
   # VM Hosts (example configuration)
   # Uncomment and customize when creating a VM
   #
