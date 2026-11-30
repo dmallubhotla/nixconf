@@ -1,8 +1,12 @@
 # Plex Media Server VM on box01 (vmid 301), with the iGPU passed through for QuickSync.
 { lib, pkgs, ... }:
 let
-  # Same path NAS1's Synology Plex sees, so migrated library definitions and the *arr "Map Paths" settings stay valid.
-  mediaPath = "/volume1/nigelrichardsmapped/deluge";
+  # Mounted at the paths NAS1's Synology Plex sees, so migrated library definitions and the *arr "Map Paths" settings stay valid.
+  mediaMounts = {
+    "/volume1/nigelrichardsmapped/deluge" = "192.168.1.62:/volume2/deluge";
+    "/volume1/nigelrichardsmapped/yt-dl" = "192.168.1.62:/volume2/yt-dl";
+    "/volume1/media" = "192.168.1.61:/volume1/media";
+  };
 in
 {
   nixpkgs.config.allowUnfreePredicate =
@@ -68,15 +72,15 @@ in
     pkgs.intel-gpu-tools
   ];
 
-  fileSystems.${mediaPath} = {
-    device = "192.168.1.62:/volume2/deluge";
+  fileSystems = lib.mapAttrs (_: device: {
+    inherit device;
     fsType = "nfs";
     options = [
       "nfsvers=4.1"
       "ro"
       "_netdev"
     ];
-  };
+  }) mediaMounts;
   # Never start against an empty mountpoint: a scan would mark the whole library missing.
-  systemd.services.plex.unitConfig.RequiresMountsFor = [ mediaPath ];
+  systemd.services.plex.unitConfig.RequiresMountsFor = lib.attrNames mediaMounts;
 }
