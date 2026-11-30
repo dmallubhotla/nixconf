@@ -60,6 +60,10 @@ in
     inherit bridges;
     vms = lib.mkIf (vms != { }) vms;
   };
+  # proxmox-nixos wraps pve-manager with zstd, rsync and lvm2 for backups but not tar, so every vzdump fails with "unable to find command 'tar'".
+  # pvescheduler runs the scheduled jobs and pvedaemon the ones started from the UI or API.
+  systemd.services.pvescheduler.path = [ pkgs.gnutar ];
+  systemd.services.pvedaemon.path = [ pkgs.gnutar ];
 
   # Boot: bare metal, not a VM.
   # Address the disk by stable /dev/disk/by-id path — bare sdX names shift when install media is present,
