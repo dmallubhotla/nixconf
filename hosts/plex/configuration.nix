@@ -13,6 +13,7 @@ let
   plexSqlite = "${plexRaw}/lib/plexmediaserver/Plex SQLite";
   backupDir = "/mnt/plex-backup";
   backupDays = 14;
+  textfileDir = "/var/lib/node-exporter-textfile";
   # Mounted at the paths NAS1's Synology Plex sees, so migrated library definitions and the *arr "Map Paths" settings stay valid.
   mediaMounts = {
     "/volume1/nigelrichardsmapped/deluge" = "192.168.1.62:/volume2/deluge";
@@ -53,6 +54,17 @@ in
     accelerationDevices = [ "/dev/dri/renderD128" ];
     package = pkgs.plex.override { inherit plexRaw; };
   };
+  # Scraped by the homelab cluster's Prometheus; its pods leave through the Talos node IPs (.70-.77).
+  services.prometheus.exporters.node = {
+    enable = true;
+    enabledCollectors = [ "systemd" ];
+    extraFlags = [ "--collector.textfile.directory=${textfileDir}" ];
+  };
+  # Not openFirewall + firewallFilter: that filter is also fed to ip6tables, which rejects an IPv4 source.
+  networking.firewall.extraCommands = "iptables -A nixos-fw -p tcp -s 192.168.1.64/28 --dport 9100 -j nixos-fw-accept";
+  # Owned by plex so plex-db-backup can publish its last-success timestamp there.
+  systemd.tmpfiles.rules = [ "d ${textfileDir} 0755 plex plex -" ];
+
   users.users.plex.extraGroups = [
     "render"
     "video"
@@ -129,6 +141,9 @@ in
       done
       zstd -q -f "$src/Preferences.xml" -o "$out/Preferences.xml.zst"
       find "${backupDir}" -mindepth 1 -maxdepth 1 -type d -mtime +${toString backupDays} -exec rm -rf {} +
+      # Last, so a stale timestamp means no complete backup; written via rename so a scrape never reads half a file.
+      echo "plex_db_backup_last_success_timestamp_seconds $(date +%s)" > "${textfileDir}/plex_db_backup.prom.tmp"
+      mv "${textfileDir}/plex_db_backup.prom.tmp" "${textfileDir}/plex_db_backup.prom"
     '';
   };
   systemd.timers.plex-db-backup = {
