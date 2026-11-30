@@ -1,8 +1,24 @@
 # Plex Media Server VM on box01 (vmid 301), with the iGPU passed through for QuickSync.
 { lib, pkgs, ... }:
 let
-  # Same path NAS1's Synology Plex sees, so migrated library definitions and the *arr "Map Paths" settings stay valid.
-  mediaPath = "/volume1/nigelrichardsmapped/deluge";
+  # At least NAS1's version: its migrated database can't be opened by an older server. Drop once nixpkgs catches up.
+  plexRaw = pkgs.plexRaw.overrideAttrs (_: rec {
+    version = "1.43.5.11079-b3b13e506";
+    src = pkgs.fetchurl {
+      url = "https://downloads.plex.tv/plex-media-server-new/${version}/debian/plexmediaserver_${version}_amd64.deb";
+      hash = "sha256-dOmnHJfgbW6SXMQ5gnkUH9g47p30RvkOdpYU+iyHogY=";
+    };
+  });
+  # Plex's own build, with the `collating` FTS tokenizer its schema needs; stock sqlite3 can't check these databases.
+  plexSqlite = "${plexRaw}/lib/plexmediaserver/Plex SQLite";
+  backupDir = "/mnt/plex-backup";
+  backupDays = 14;
+  # Mounted at the paths NAS1's Synology Plex sees, so migrated library definitions and the *arr "Map Paths" settings stay valid.
+  mediaMounts = {
+    "/volume1/nigelrichardsmapped/deluge" = "192.168.1.62:/volume2/deluge";
+    "/volume1/nigelrichardsmapped/yt-dl" = "192.168.1.62:/volume2/yt-dl";
+    "/volume1/media" = "192.168.1.61:/volume1/media";
+  };
 in
 {
   nixpkgs.config.allowUnfreePredicate =
@@ -35,6 +51,7 @@ in
     enable = true;
     openFirewall = true;
     accelerationDevices = [ "/dev/dri/renderD128" ];
+    package = pkgs.plex.override { inherit plexRaw; };
   };
   users.users.plex.extraGroups = [
     "render"
@@ -58,15 +75,68 @@ in
     pkgs.intel-gpu-tools
   ];
 
-  fileSystems.${mediaPath} = {
-    device = "192.168.1.62:/volume2/deluge";
-    fsType = "nfs";
-    options = [
-      "nfsvers=4.1"
-      "ro"
-      "_netdev"
-    ];
-  };
+  fileSystems =
+    lib.mapAttrs (_: device: {
+      inherit device;
+      fsType = "nfs";
+      options = [
+        "nfsvers=4.1"
+        "ro"
+        "_netdev"
+      ];
+    }) mediaMounts
+    // {
+      # Daily consistent snapshots of what can't be rebuilt; the weekly vzdump covers the rest.
+      ${backupDir} = {
+        device = "192.168.1.62:/volume2/plex_backup";
+        fsType = "nfs";
+        options = [
+          "nfsvers=4.1"
+          "_netdev"
+          "noauto"
+          "x-systemd.automount"
+          "x-systemd.idle-timeout=600"
+        ];
+      };
+    };
   # Never start against an empty mountpoint: a scan would mark the whole library missing.
-  systemd.services.plex.unitConfig.RequiresMountsFor = [ mediaPath ];
+  systemd.services.plex.unitConfig.RequiresMountsFor = lib.attrNames mediaMounts;
+
+  systemd.services.plex-db-backup = {
+    description = "Back up Plex's databases and Preferences.xml to nigel";
+    unitConfig.RequiresMountsFor = [ backupDir ];
+    path = [ pkgs.zstd ];
+    serviceConfig = {
+      Type = "oneshot";
+      # As plex, so a run while Plex is stopped can't leave root-owned -wal/-shm files behind.
+      User = "plex";
+      Group = "plex";
+      Nice = 10;
+      IOSchedulingClass = "idle";
+      PrivateTmp = true;
+    };
+    script = ''
+      set -euo pipefail
+      src="/var/lib/plex/Plex Media Server"
+      out="${backupDir}/$(date +%F)"
+      mkdir -p "$out"
+      for f in com.plexapp.plugins.library.db com.plexapp.plugins.library.blobs.db; do
+        # The online backup API gives a consistent snapshot while Plex writes; a file copy doesn't.
+        "${plexSqlite}" "$src/Plug-in Support/Databases/$f" ".backup '/tmp/$f'"
+        # A corrupt snapshot fails the unit; retention is by age, so it can't push good copies out.
+        [ "$("${plexSqlite}" "/tmp/$f" "pragma quick_check;")" = ok ]
+        zstd -q -f -T0 --rm "/tmp/$f" -o "$out/$f.zst"
+      done
+      zstd -q -f "$src/Preferences.xml" -o "$out/Preferences.xml.zst"
+      find "${backupDir}" -mindepth 1 -maxdepth 1 -type d -mtime +${toString backupDays} -exec rm -rf {} +
+    '';
+  };
+  systemd.timers.plex-db-backup = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "*-*-* 04:00";
+      Persistent = true;
+      RandomizedDelaySec = "15m";
+    };
+  };
 }
