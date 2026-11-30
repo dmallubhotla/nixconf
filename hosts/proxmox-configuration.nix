@@ -64,6 +64,8 @@ in
   # pvescheduler runs the scheduled jobs and pvedaemon the ones started from the UI or API.
   systemd.services.pvescheduler.path = [ pkgs.gnutar ];
   systemd.services.pvedaemon.path = [ pkgs.gnutar ];
+  # Without it there is no mount.nfs helper, so NFS storages like alan_nigel never mount.
+  boot.supportedFilesystems = [ "nfs" ];
 
   # Boot: bare metal, not a VM.
   # Address the disk by stable /dev/disk/by-id path — bare sdX names shift when install media is present,
