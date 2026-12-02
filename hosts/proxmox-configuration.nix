@@ -234,16 +234,21 @@ in
     script = ''
       major=$(sed -n 's/^ *\([0-9]*\) megaraid_sas_ioctl$/\1/p' /proc/devices)
       [ -n "$major" ] || exit 0
-      [ -e /dev/megaraid_sas_ioctl_node ] || mknod -m 0660 /dev/megaraid_sas_ioctl_node c "$major" 0
+      [ -e /dev/megaraid_sas_ioctl_node ] || mknod /dev/megaraid_sas_ioctl_node c "$major" 0
       chgrp disk /dev/megaraid_sas_ioctl_node
+      chmod 0660 /dev/megaraid_sas_ioctl_node
     '';
   };
-  systemd.services.prometheus-smartctl-exporter.serviceConfig.DeviceAllow = lib.mkOverride 40 [
-    "block-blkext rw"
-    "block-sd rw"
-    "char-nvme rw"
-    "char-megaraid_sas_ioctl rw"
-  ];
+  systemd.services.prometheus-smartctl-exporter.serviceConfig = {
+    DeviceAllow = lib.mkOverride 40 [
+      "block-blkext rw"
+      "block-sd rw"
+      "char-nvme rw"
+      "char-megaraid_sas_ioctl rw"
+    ];
+    # smartctl's megaraid scan gives up when it can't read /proc/devices.
+    ProcSubset = lib.mkForce "all";
+  };
 
   networking.firewall = {
     enable = true;
