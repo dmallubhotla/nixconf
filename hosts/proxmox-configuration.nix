@@ -220,6 +220,36 @@ in
     };
   };
 
+  # Scraped by the homelab cluster's Prometheus on :9633 (vmbr0 is trusted).
+  # Autoscan finds the directly attached SSD and, as megaraid,N, the disks behind the PERC.
+  services.prometheus.exporters.smartctl.enable = true;
+  # smartctl mknods this node on first use, which the exporter's sandbox can't; disks behind a PERC are read through it.
+  systemd.services.megaraid-ioctl-node = {
+    wantedBy = [ "prometheus-smartctl-exporter.service" ];
+    before = [ "prometheus-smartctl-exporter.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      major=$(sed -n 's/^ *\([0-9]*\) megaraid_sas_ioctl$/\1/p' /proc/devices)
+      [ -n "$major" ] || exit 0
+      [ -e /dev/megaraid_sas_ioctl_node ] || mknod /dev/megaraid_sas_ioctl_node c "$major" 0
+      chgrp disk /dev/megaraid_sas_ioctl_node
+      chmod 0660 /dev/megaraid_sas_ioctl_node
+    '';
+  };
+  systemd.services.prometheus-smartctl-exporter.serviceConfig = {
+    DeviceAllow = lib.mkOverride 40 [
+      "block-blkext rw"
+      "block-sd rw"
+      "char-nvme rw"
+      "char-megaraid_sas_ioctl rw"
+    ];
+    # smartctl's megaraid scan gives up when it can't read /proc/devices.
+    ProcSubset = lib.mkForce "all";
+  };
+
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [
