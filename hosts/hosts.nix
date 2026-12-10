@@ -15,6 +15,7 @@ in
     withDocker = true;
     gitSigningKey = "8F904A3FC7021497";
     obsidian_dir = "/mnt/d/applications/obsidian/vault01";
+    # bommaNode = { sshKeys = [ "~/.ssh/<walrus github key>" ]; };
   };
 
   "nixosEggYoke" = lib.mkWSLHost {
@@ -22,6 +23,12 @@ in
     stateVersion = "22.05";
     withDocker = true;
     gitSigningKey = "47831B15427F5A55";
+    bommaNode = {
+      sshKeys = [
+        "~/.ssh/nixosWSLEggYoke_to_github"
+        "~/.ssh/nixosWSLEggYoke_to_gitea"
+      ];
+    };
   };
 
   # Bare-metal Proxmox-NixOS hosts

@@ -81,6 +81,9 @@
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
+    # Private repo, only fetched by hosts with withBommaNode; its CLI builds against its own pinned nixpkgs.
+    bommalata.url = "git+ssh://git@github.com/deepak-science/bommalata";
+
     herdr = {
       url = "github:herdrdev/herdr";
       # No `follows`: the build needs herdr's pinned rust-overlay toolchain and zig_0_15 to compile its vendored libghostty-vt.

@@ -110,6 +110,8 @@ let
       stateVersion,
       withDocker ? true,
       withGUI ? false,
+      # Options for nixconf.bommaNode (hosts/modules/bomma-node.nix); null leaves the node off.
+      bommaNode ? null,
       gitSigningKey,
       obsidian_dir ? null,
       win_home_dir ? null,
@@ -123,6 +125,7 @@ let
       }
       // extraSpecialArgs;
       modules = [
+        ../hosts/modules/bomma-node.nix
         ../hosts/commonWSL-configuration.nix
         (mkHomeManagerConfig {
           username = "deepak";
@@ -137,6 +140,11 @@ let
         })
         inputs.NixOS-WSL-stable.nixosModules.wsl
       ]
+      ++ lib.optional (bommaNode != null) {
+        nixconf.bommaNode = bommaNode // {
+          enable = true;
+        };
+      }
       ++ extraModules;
     };
 
