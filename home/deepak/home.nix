@@ -64,6 +64,7 @@ in
     # default_python
     # pkgs-unstable.uv
     # pkgs-unstable.nodejs
+    pkgs.doggo
 
     # From our claude bundle
     # pkgs.custom-servers.arxiv-mcp-server
