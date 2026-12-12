@@ -81,9 +81,11 @@ in
             "PATH=/run/wrappers/bin:${home}/.nix-profile/bin:/etc/profiles/per-user/deepak/bin:/run/current-system/sw/bin"
             "DISABLE_AUTOUPDATER=1"
           ]
+          # Quoted, or systemd splits the value at spaces and the service gets a bare `GIT_SSH_COMMAND=ssh`.
           ++ lib.optional (cfg.sshKeys != [ ]) (
-            "GIT_SSH_COMMAND=ssh "
+            "\"GIT_SSH_COMMAND=ssh "
             + lib.concatMapStringsSep " " (k: "-i ${lib.replaceStrings [ "~" ] [ home ] k}") cfg.sshKeys
+            + "\""
           );
           # The node reconnects by itself; this covers it being refused or the server being down.
           Restart = "always";
