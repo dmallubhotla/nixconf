@@ -15,7 +15,9 @@ in
     withDocker = true;
     gitSigningKey = "8F904A3FC7021497";
     obsidian_dir = "/mnt/d/applications/obsidian/vault01";
-    # bommaNode = { sshKeys = [ "~/.ssh/<walrus github key>" ]; };
+    bommaNode = {
+      sshKeys = [ "~/.ssh/walrus_wsl_nixos_github" ];
+    };
   };
 
   "nixosEggYoke" = lib.mkWSLHost {
