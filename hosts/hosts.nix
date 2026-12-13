@@ -16,6 +16,7 @@ in
     gitSigningKey = "8F904A3FC7021497";
     obsidian_dir = "/mnt/d/applications/obsidian/vault01";
     bommaNode = {
+      driver = "herdr";
       sshKeys = [ "~/.ssh/walrus_wsl_nixos_github" ];
     };
   };
