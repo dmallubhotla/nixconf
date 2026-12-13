@@ -31,11 +31,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1796884833,
-        "narHash": "sha256-QchjZl6bPyuZyufaJfjqCjOyRTX26LjTVLaNcj0H1D8=",
+        "lastModified": 1797194034,
+        "narHash": "sha256-ClrpZ/V+FRn35oZqKTqrbg3HHv11QKiwAGweLySyhwA=",
         "ref": "refs/heads/master",
-        "rev": "0691dc383b57e0d7587d33cb47db3d6635b49014",
-        "revCount": 805,
+        "rev": "e93f625f9cb00ded387448f3720a31638050add1",
+        "revCount": 1054,
         "type": "git",
         "url": "ssh://git@github.com/deepak-science/bommalata"
       },
