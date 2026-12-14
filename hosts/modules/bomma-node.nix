@@ -12,6 +12,7 @@ let
   cfg = config.nixconf.bommaNode;
   home = config.users.users.deepak.home;
   bomma = inputs.bommalata.packages.${pkgs.stdenv.hostPlatform.system}.bomma;
+  workspaceDir = "${home}/.local/share/bomma/repos";
 in
 {
   options.nixconf.bommaNode = {
@@ -38,6 +39,12 @@ in
       description = "Claude Code permission rules on top of ~/.claude/settings.json, which jobs already get.";
     };
 
+    workspace = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Clone, on demand, any repository a task's GitHub App reaches into ~/.local/share/bomma/repos (`bomma node run --workspace`), so a new repository needs no checkout in ~/projects.";
+    };
+
     maxJobs = lib.mkOption {
       type = lib.types.ints.positive;
       default = 1;
@@ -53,6 +60,15 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # The node prunes idle clones in the workspace, so no directory it works in may hold or sit inside it.
+    assertions = lib.optional cfg.workspace {
+      assertion = lib.all (
+        d:
+        d != workspaceDir && !(lib.hasPrefix "${d}/" workspaceDir) && !(lib.hasPrefix "${workspaceDir}/" d)
+      ) cfg.dirs;
+      message = "nixconf.bommaNode: with workspace on, no dir may be ${workspaceDir}, hold it or be inside it.";
+    };
+
     # Starts the user manager at boot, not first login, so the node is up whenever the distro is.
     users.users.deepak.linger = true;
 
@@ -74,6 +90,10 @@ in
               cfg.driver
               "--max-jobs"
               (toString cfg.maxJobs)
+            ]
+            ++ lib.optionals cfg.workspace [
+              "--workspace"
+              workspaceDir
             ]
             ++ lib.concatMap (dir: [
               "--dir"

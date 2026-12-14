@@ -18,6 +18,7 @@ in
     bommaNode = {
       driver = "herdr";
       maxJobs = 2;
+      workspace = true;
       sshKeys = [ "~/.ssh/walrus_wsl_nixos_github" ];
     };
   };
@@ -28,6 +29,7 @@ in
     withDocker = true;
     gitSigningKey = "47831B15427F5A55";
     bommaNode = {
+      workspace = true;
       sshKeys = [
         "~/.ssh/nixosWSLEggYoke_to_github"
         "~/.ssh/nixosWSLEggYoke_to_gitea"
