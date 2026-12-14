@@ -17,6 +17,7 @@ in
     obsidian_dir = "/mnt/d/applications/obsidian/vault01";
     bommaNode = {
       driver = "herdr";
+      maxJobs = 2;
       sshKeys = [ "~/.ssh/walrus_wsl_nixos_github" ];
     };
   };

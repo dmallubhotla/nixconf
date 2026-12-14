@@ -38,6 +38,12 @@ in
       description = "Claude Code permission rules on top of ~/.claude/settings.json, which jobs already get.";
     };
 
+    maxJobs = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 1;
+      description = "Jobs the node runs at once; each is its own Claude Code session on the same subscription.";
+    };
+
     sshKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -66,6 +72,8 @@ in
               "run"
               "--driver"
               cfg.driver
+              "--max-jobs"
+              (toString cfg.maxJobs)
             ]
             ++ lib.concatMap (dir: [
               "--dir"
