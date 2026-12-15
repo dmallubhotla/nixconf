@@ -29,6 +29,7 @@ in
     withDocker = true;
     gitSigningKey = "47831B15427F5A55";
     bommaNode = {
+      maxJobs = 2;
       workspace = true;
       sshKeys = [
         "~/.ssh/nixosWSLEggYoke_to_github"
