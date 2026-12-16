@@ -24,6 +24,7 @@ in
     pkgs.cachix
     pkgs.attic-client
     pkgs.kubectl
+    pkgs.kubelogin-oidc
     pkgs.bat
     pkgs.eza
     pkgs.fd
