@@ -49,7 +49,6 @@ in
   "shannon" = lib.mkProxmoxHost {
     hostname = "shannon";
     stateVersion = "25.11";
-    gitSigningKey = "047D7BB1D577BB54"; # update with Shannon's key if different
     hardwareConfig = ./shannon/hardware-configuration.nix;
     ipAddress = "192.168.1.41";
     bridges = [ "vmbr0" ];
