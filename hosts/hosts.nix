@@ -38,35 +38,6 @@ in
     };
   };
 
-  # Bare-metal Proxmox-NixOS hosts
-  #
-  # Required before first deploy:
-  #   1. Run nixos-generate-config on shannon and replace
-  #      hosts/shannon/hardware-configuration.nix with the output
-  #   2. Update networking.bridges.vmbr0.interfaces in proxmox-configuration.nix
-  #      with the correct NIC interface name (check `ip link` on installer)
-  #   3. 192.168.1.41 for shannon
-  "shannon" = lib.mkProxmoxHost {
-    hostname = "shannon";
-    stateVersion = "25.11";
-    hardwareConfig = ./shannon/hardware-configuration.nix;
-    ipAddress = "192.168.1.41";
-    bridges = [ "vmbr0" ];
-    bootDevice = "/dev/disk/by-id/wwn-0x64cd98f096c3df00312a711b12b7874f";
-    withSops = false;
-    # Declarative VMs (optional — can also manage via Proxmox web UI)
-    # vms = {
-    #   talos-worker-01 = {
-    #     vmid = 200;
-    #     memory = 8192;
-    #     cores = 4;
-    #     sockets = 2;
-    #     net = [{ model = "virtio"; bridge = "vmbr0"; }];
-    #     scsi = [{ file = "local:50"; }];
-    #   };
-    # };
-  };
-
   # VM Hosts (example configuration)
   # Uncomment and customize when creating a VM
   #
