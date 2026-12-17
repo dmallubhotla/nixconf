@@ -233,9 +233,7 @@ let
       hardwareConfig,
       ipAddress,
       withDocker ? false,
-      withGUI ? false,
       withSops ? true,
-      gitSigningKey,
       # Proxmox-specific options
       bridges ? [ "vmbr0" ],
       vms ? { },
@@ -269,12 +267,7 @@ let
       modules = [
         hardwareConfig
         ../hosts/proxmox-configuration.nix
-        (mkHomeManagerConfig {
-          username = "deepak";
-          homeModule = ../home/deepak/home.nix;
-          sopsModule = ../home/deepak/sops.nix;
-          inherit withGUI withSops gitSigningKey;
-        })
+        # No home-manager: a hypervisor carries no personal dev environment.
         # proxmox-nixos overlay and module are applied in proxmox-configuration.nix
         # via the inputs.proxmox-nixos reference passed through specialArgs
       ]

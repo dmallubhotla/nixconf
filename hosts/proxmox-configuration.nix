@@ -5,7 +5,6 @@
 {
   pkgs,
   lib,
-  customPackageOverlay,
   hostname,
   stateVersion,
   proxmox-nixos,
@@ -18,19 +17,13 @@
   bootDevice,
   ...
 }:
-let
-  custom-fonts = import ../fonts { inherit pkgs; };
-in
 {
   imports = [
     # Proxmox VE NixOS module
     proxmox-nixos.nixosModules.proxmox-ve
   ];
 
-  nixpkgs.overlays = [
-    customPackageOverlay
-    proxmox-nixos.overlays.x86_64-linux
-  ];
+  nixpkgs.overlays = [ proxmox-nixos.overlays.x86_64-linux ];
 
   # Use the binary cache for proxmox-nixos to avoid expensive rebuilds
   nix.settings = {
@@ -162,24 +155,10 @@ in
     smartmontools # Disk health
     lm_sensors # Hardware temperature monitoring
     tailscale
-    gnupg
-    pinentry-curses
     # needed for lvm on proxmox
     gptfdisk # provides sgdisk
     lvm2 # provides pvcreate, vgcreate etc.
   ];
-
-  fonts.packages = with pkgs; [
-    fira-code
-    fira-code-symbols
-    custom-fonts.custom-fonts
-  ];
-
-  programs.gnupg.agent = {
-    enable = true;
-    pinentryPackage = pkgs.pinentry-curses;
-    enableSSHSupport = true;
-  };
 
   services.openssh = {
     enable = true;
@@ -325,10 +304,4 @@ in
   };
 
   nixpkgs.config.allowUnfree = false;
-
-  documentation = {
-    dev.enable = true;
-    man.cache.enable = true;
-    nixos.enable = true;
-  };
 }
