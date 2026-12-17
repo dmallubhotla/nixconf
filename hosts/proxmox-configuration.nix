@@ -220,6 +220,55 @@ in
     };
   };
 
+  # A rebuild that restarts vmbr0-netdev deletes and recreates the bridge, and every running VM's tap is left with no master: the VMs keep running, unplugged.
+  # Proxmox plugs taps only at VM start, so re-plug any orphaned tap whenever the bridge comes back.
+  # Bound to the device, not vmbr0-netdev: during a switch, ordering after netdev let this run before the new bridge existed.
+  systemd.services.pve-tap-reattach = {
+    description = "Re-attach orphaned VM taps after vmbr0 is recreated";
+    wantedBy = [ "sys-subsystem-net-devices-vmbr0.device" ];
+    bindsTo = [ "sys-subsystem-net-devices-vmbr0.device" ];
+    after = [ "sys-subsystem-net-devices-vmbr0.device" ];
+    path = with pkgs; [
+      iproute2
+      gnused
+      gnugrep
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      shopt -s nullglob
+      for dev in /sys/class/net/tap*; do
+        tap=''${dev##*/}
+        [[ $tap =~ ^tap([0-9]+)i([0-9]+)$ ]] || continue
+        [ -e "$dev/master" ] && continue
+        vmid=''${BASH_REMATCH[1]}
+        net=net''${BASH_REMATCH[2]}
+        conf=/etc/pve/local/qemu-server/$vmid.conf
+        # Snapshot sections follow the first [name] line and carry their own netN.
+        line=$(sed -n "/^\[/q; s/^$net: //p" "$conf" 2>/dev/null || true)
+        bridge=$(grep -oP '(^|,)bridge=\K[^,]+' <<<"$line" || true)
+        if [ -z "$bridge" ]; then
+          echo "$tap: no bridge for $net in $conf, left unplugged"
+          continue
+        fi
+        # Firewall and VLAN NICs plug through fwbr/bridge vlan, which a bare master set would get wrong.
+        if grep -qE '(^|,)(firewall=1|tag=|trunks=)' <<<"$line"; then
+          echo "$tap: firewall or VLAN NIC, re-plug by hand"
+          continue
+        fi
+        if [ ! -e "/sys/class/net/$bridge" ]; then
+          echo "$tap: bridge $bridge does not exist, left unplugged"
+          continue
+        fi
+        ip link set "$tap" master "$bridge"
+        ip link set "$tap" up
+        echo "$tap: re-attached to $bridge"
+      done
+    '';
+  };
+
   # Scraped by the homelab cluster's Prometheus on :9633 (vmbr0 is trusted).
   # Autoscan finds the directly attached SSD and, as megaraid,N, the disks behind the PERC.
   services.prometheus.exporters.smartctl.enable = true;
