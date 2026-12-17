@@ -30,7 +30,7 @@ This is a modular NixOS flake configuration supporting WSL, VMs, and desktop hos
 - `mkDesktopHost` - Physical machines (requires hardware-configuration.nix)
 - `mkHomeConfiguration` - Standalone home-manager configs
 
-Single-purpose server VMs on Proxmox (plex, bomma-test) live in the homelab repo's server flake (`proxmox-homelab/nixos/`), not here.
+shannon (the Proxmox-on-NixOS hypervisor) and single-purpose server VMs (plex, bomma-test) live in the homelab repo's server flake (`proxmox-homelab/nixos/`), not here.
 
 All builders integrate home-manager and sops-nix automatically via `commonModules`.
 

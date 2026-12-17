@@ -76,9 +76,6 @@ let
       modules,
       specialArgs ? { },
     }:
-    let
-      proxmox-nixos = inputs.proxmox-nixos or null;
-    in
     inputs.nixpkgs-stable.lib.nixosSystem {
       inherit system;
       specialArgs = {
@@ -88,7 +85,6 @@ let
           nixpkgs-unstable
           hostname
           stateVersion
-          proxmox-nixos
           ;
       }
       // specialArgs;
@@ -223,57 +219,6 @@ let
       ++ extraModules;
     };
 
-  # Proxmox-NixOS bare-metal host builder
-  # Runs Proxmox VE services on top of a NixOS kernel.
-  # Use for physical servers where the Proxmox installer kernel is problematic.
-  mkProxmoxHost =
-    {
-      hostname,
-      stateVersion,
-      hardwareConfig,
-      ipAddress,
-      withDocker ? false,
-      withSops ? true,
-      # Proxmox-specific options
-      bridges ? [ "vmbr0" ],
-      vms ? { },
-      # LAN CIDR this host advertises as a tailnet subnet router
-      lanSubnet ? "192.168.1.0/24",
-      # Physical NIC enslaved to vmbr0; also where tailscale offloads are tuned
-      uplinkInterface ? "eno4",
-      # GRUB target, as a stable /dev/disk/by-id path (no default — it is per-machine)
-      bootDevice,
-      extraModules ? [ ],
-      extraSpecialArgs ? { },
-    }:
-    mkHost {
-      inherit
-        hostname
-        stateVersion
-        withSops
-        ;
-      specialArgs = {
-        inherit
-          withDocker
-          ipAddress
-          bridges
-          vms
-          lanSubnet
-          uplinkInterface
-          bootDevice
-          ;
-      }
-      // extraSpecialArgs;
-      modules = [
-        hardwareConfig
-        ../hosts/proxmox-configuration.nix
-        # No home-manager: a hypervisor carries no personal dev environment.
-        # proxmox-nixos overlay and module are applied in proxmox-configuration.nix
-        # via the inputs.proxmox-nixos reference passed through specialArgs
-      ]
-      ++ extraModules;
-    };
-
   # Standalone home-manager configuration builder (for flake outputs)
   # Usage: home-manager switch --flake .#username
   mkHomeConfiguration =
@@ -335,7 +280,6 @@ in
     mkWSLHost
     mkVMHost
     mkDesktopHost
-    mkProxmoxHost
     mkHomeConfiguration
     nixpkgs-unstable
     ;
