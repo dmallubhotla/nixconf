@@ -193,21 +193,6 @@ let
       ++ extraModules;
     };
 
-  # Single-purpose server VM builder: commonServer-configuration.nix only, no personal home-manager environment.
-  mkServerHost =
-    {
-      hostname,
-      stateVersion,
-      extraModules ? [ ],
-      extraSpecialArgs ? { },
-    }:
-    mkHost {
-      inherit hostname stateVersion;
-      withSops = false;
-      specialArgs = extraSpecialArgs;
-      modules = [ ../hosts/commonServer-configuration.nix ] ++ extraModules;
-    };
-
   # Desktop/physical host builder
   mkDesktopHost =
     {
@@ -356,7 +341,6 @@ in
     mkHost
     mkWSLHost
     mkVMHost
-    mkServerHost
     mkDesktopHost
     mkProxmoxHost
     mkHomeConfiguration
