@@ -25,6 +25,7 @@ in
     pkgs.attic-client
     pkgs.kubectl
     pkgs.kubelogin-oidc
+    pkgs.awscli2
     pkgs.bat
     pkgs.eza
     pkgs.fd
