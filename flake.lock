@@ -31,11 +31,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1798077928,
-        "narHash": "sha256-W+uJWg+9TLJC8aK5WbcVxG9AkBWTKtTQ0qdJeW+LpQI=",
+        "lastModified": 1798131143,
+        "narHash": "sha256-r+GGZExBDpUKdH986uFKc5dDsQ3X5IM9BrlX5QbmtSA=",
         "ref": "refs/heads/master",
-        "rev": "e04c85a894e29da1efe9a1adf03b17f632d19eda",
-        "revCount": 2039,
+        "rev": "906769f27c6edd1dbffe7cd4413df43b8c6c52a1",
+        "revCount": 2051,
         "type": "git",
         "url": "ssh://git@github.com/deepak-science/bommalata"
       },
@@ -333,11 +333,11 @@
         "treefmt-nix": "treefmt-nix_4"
       },
       "locked": {
-        "lastModified": 1798077740,
-        "narHash": "sha256-GdWgrxLUL3oOlNVRcEHwsL2Y6K2JnoCQp6NvzURozgQ=",
+        "lastModified": 1798132735,
+        "narHash": "sha256-5Haj4hpBpIg1/grBQS5OnVb5YKZd1st+dpmDwWjLxIE=",
         "owner": "deepak-science",
         "repo": "kestrel",
-        "rev": "d294d277ebfe3158e37bed3a9d6a50a6c1578f04",
+        "rev": "099b82adb0a1c0ec2b47394c70c578094dcb376e",
         "type": "github"
       },
       "original": {
