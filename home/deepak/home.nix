@@ -12,8 +12,22 @@
 }:
 let
   pkgs-unstable = nixpkgs-unstable;
+
+  # Unstable neovim ships org.neovim.nvim.desktop, but HM wraps it with stable's wrapper, which expected nvim.desktop.
+  # Detect when stable's wrapper learns the new name so the shim below turns itself off and warns to be removed.
+  nvimUnstable = pkgs-unstable.neovim-unwrapped;
+  stableNeovimWrapper = pkgs.path + "/pkgs/applications/editors/neovim/wrapper.nix";
+  stableWrapperHandlesNewDesktopName =
+    builtins.pathExists stableNeovimWrapper
+    && lib.hasInfix "org.neovim.nvim.desktop" (builtins.readFile stableNeovimWrapper);
 in
 {
+  warnings =
+    lib.optional stableWrapperHandlesNewDesktopName "home.nix: stable nixpkgs' neovim wrapper now handles org.neovim.nvim.desktop; remove the nvim desktop-file shim (stableWrapperHandlesNewDesktopName)."
+    ++
+      lib.optional (!builtins.pathExists stableNeovimWrapper)
+        "home.nix: ${stableNeovimWrapper} no longer exists, so the nvim desktop-file shim check can't tell whether it's still needed; update or remove it.";
+
   programs.home-manager.enable = true;
   home.packages = [
     pkgs.hello
@@ -153,7 +167,16 @@ in
 
   programs.neovim = {
     enable = true;
-    package = pkgs-unstable.neovim-unwrapped;
+    package =
+      if stableWrapperHandlesNewDesktopName then
+        nvimUnstable
+      else
+        pkgs.symlinkJoin {
+          name = "neovim-unwrapped-${nvimUnstable.version}";
+          inherit (nvimUnstable) version meta lua;
+          paths = [ nvimUnstable ];
+          postBuild = "ln -s org.neovim.nvim.desktop $out/share/applications/nvim.desktop";
+        };
     defaultEditor = true;
     vimAlias = true;
     withRuby = true;
