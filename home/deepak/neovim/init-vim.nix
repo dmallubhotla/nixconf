@@ -66,7 +66,6 @@
   -- color scheme
   require("rose-pine").setup({})
   require("kanagawa").setup({})
-  require("nightfox").setup({})
   vim.cmd("colorscheme kanagawa-dragon")
 
   vim.keymap.set('n', "<leader>z", '<Nop>', { noremap = true, desc = "Toggles"})
